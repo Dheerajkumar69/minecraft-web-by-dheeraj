@@ -1,0 +1,189 @@
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body { 
+  font-family: 'Minecraft', 'Courier New', monospace;
+  overflow: hidden;
+  background: #000;
+}
+#game-container { width: 100vw; height: 100vh; }
+canvas { display: block; cursor: none; }
+
+#ui-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  pointer-events: none;
+  z-index: 1000;
+}
+
+#crosshair {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: 16px;
+  height: 16px;
+  pointer-events: none;
+  /* Minecraft crosshair will be loaded as background image */
+  background-image: url('minecraft-default-assets/assets/minecraft/textures/gui/sprites/hud/crosshair.png');
+  background-size: contain;
+  background-repeat: no-repeat;
+  background-position: center;
+}
+
+#hotbar {
+  position: absolute;
+  bottom: 20px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 8px;
+  pointer-events: all;
+  /* Minecraft hotbar background */
+  background-image: url('minecraft-default-assets/assets/minecraft/textures/gui/sprites/hud/hotbar.png');
+  background-size: contain;
+  background-repeat: no-repeat;
+  padding: 4px;
+  height: 24px;
+}
+
+.hotbar-slot {
+  width: 20px;
+  height: 20px;
+  position: relative;
+  cursor: pointer;
+  image-rendering: pixelated;
+  background-size: 16px 16px;
+  background-position: center;
+  background-repeat: no-repeat;
+  border: 2px solid transparent;
+}
+
+.hotbar-slot.active {
+  /* Minecraft selection indicator */
+  background-image: url('minecraft-default-assets/assets/minecraft/textures/gui/sprites/hud/hotbar_selection.png');
+  background-size: contain;
+  background-repeat: no-repeat;
+}
+
+.hotbar-slot .number {
+  position: absolute;
+  bottom: 2px;
+  right: 4px;
+  color: white;
+  font-size: 12px;
+  text-shadow: 2px 2px 0 rgba(0,0,0,0.8);
+  font-weight: bold;
+}
+
+#instructions {
+  position: absolute;
+  top: 20px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: rgba(0, 0, 0, 0.7);
+  color: white;
+  padding: 15px 25px;
+  border-radius: 8px;
+  text-align: center;
+  font-size: 14px;
+  pointer-events: all;
+}
+
+#instructions.hidden { display: none; }
+
+#debug {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  color: white;
+  font-size: 12px;
+  text-shadow: 1px 1px 2px black;
+  font-family: monospace;
+  line-height: 1.6;
+  pointer-events: none;
+}
+
+/* Touch controls */
+.touch-controls {
+  position: fixed;
+  bottom: 20px;
+  width: 100%;
+  display: none;
+  pointer-events: all;
+  z-index: 1001;
+}
+
+.mobile-joystick {
+  position: absolute;
+  bottom: 80px;
+  left: 20px;
+  width: 120px;
+  height: 120px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.2);
+  border: 2px solid rgba(255, 255, 255, 0.5);
+  touch-action: none;
+}
+
+.joystick-handle {
+  position: absolute;
+  width: 50px;
+  height: 50px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.5);
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+}
+
+.mobile-buttons {
+  position: absolute;
+  bottom: 80px;
+  right: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+}
+
+.mobile-button {
+  width: 70px;
+  height: 70px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.2);
+  border: 2px solid rgba(255, 255, 255, 0.5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 24px;
+  color: white;
+  user-select: none;
+  font-family: 'Minecraft', 'Courier New', monospace;
+}
+
+.mobile-button.jump {
+  background: rgba(100, 200, 100, 0.3);
+}
+
+.mobile-button.place {
+  background: rgba(100, 100, 200, 0.3);
+}
+
+.mobile-button.break {
+  background: rgba(200, 100, 100, 0.3);
+}
+
+.toggle-touch-controls {
+  position: fixed;
+  top: 10px;
+  right: 10px;
+  padding: 10px 15px;
+  background: rgba(0, 0, 0, 0.7);
+  color: white;
+  border: none;
+  border-radius: 5px;
+  cursor: pointer;
+  z-index: 1002;
+  font-family: 'Minecraft', 'Courier New', monospace;
+}

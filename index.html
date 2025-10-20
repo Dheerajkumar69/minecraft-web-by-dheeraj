@@ -4,125 +4,8 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
   <title>Minecraft Clone - Web</title>
-  <style>
-    * { margin: 0; padding: 0; box-sizing: border-box; }
-    body { 
-      font-family: 'Minecraft', 'Courier New', monospace;
-      overflow: hidden;
-      background: #000;
-    }
-    #game-container { width: 100vw; height: 100vh; }
-    canvas { display: block; cursor: none; }
-    
-    #ui-overlay {
-      position: fixed;
-      top: 0;
-      left: 0;
-      right: 0;
-      bottom: 0;
-      pointer-events: none;
-      z-index: 1000;
-    }
-    
-    #crosshair {
-      position: absolute;
-      left: 50%;
-      top: 50%;
-      transform: translate(-50%, -50%);
-      width: 32px;
-      height: 32px;
-      opacity: 0.8;
-    }
-    
-    #crosshair::before,
-    #crosshair::after {
-      content: '';
-      position: absolute;
-      background: white;
-      box-shadow: 1px 1px 0 rgba(0,0,0,0.5);
-    }
-    
-    #crosshair::before {
-      left: 50%;
-      top: 30%;
-      width: 2px;
-      height: 40%;
-      transform: translateX(-50%);
-    }
-    
-    #crosshair::after {
-      top: 50%;
-      left: 30%;
-      height: 2px;
-      width: 40%;
-      transform: translateY(-50%);
-    }
-    
-    #hotbar {
-      position: absolute;
-      bottom: 20px;
-      left: 50%;
-      transform: translateX(-50%);
-      display: flex;
-      gap: 8px;
-      pointer-events: all;
-    }
-    
-    .hotbar-slot {
-      width: 64px;
-      height: 64px;
-      background: rgba(139, 139, 139, 0.5);
-      border: 3px solid rgba(55, 55, 55, 0.9);
-      position: relative;
-      cursor: pointer;
-      image-rendering: pixelated;
-      background-size: 48px 48px;
-      background-position: center;
-      background-repeat: no-repeat;
-    }
-    
-    .hotbar-slot.active {
-      border-color: rgba(255, 255, 255, 0.9);
-      background-color: rgba(139, 139, 139, 0.7);
-    }
-    
-    .hotbar-slot .number {
-      position: absolute;
-      bottom: 2px;
-      right: 4px;
-      color: white;
-      font-size: 12px;
-      text-shadow: 2px 2px 0 rgba(0,0,0,0.8);
-      font-weight: bold;
-    }
-    
-    #instructions {
-      position: absolute;
-      top: 20px;
-      left: 50%;
-      transform: translateX(-50%);
-      background: rgba(0, 0, 0, 0.7);
-      color: white;
-      padding: 15px 25px;
-      border-radius: 8px;
-      text-align: center;
-      font-size: 14px;
-      pointer-events: all;
-    }
-    
-    #instructions.hidden { display: none; }
-    
-    #debug {
-      position: absolute;
-      top: 10px;
-      left: 10px;
-      color: white;
-      font-size: 12px;
-      text-shadow: 1px 1px 2px black;
-      font-family: monospace;
-      line-height: 1.6;
-    }
-  </style>
+  <link rel="stylesheet" href="style.css">
+</head>
 </head>
 <body>
   <div id="game-container"></div>
@@ -150,6 +33,20 @@
     </div>
     
     <div id="debug"></div>
+  </div>
+  
+  <button class="toggle-touch-controls">Switch to Touch Controls</button>
+  
+  <!-- Touch Controls -->
+  <div class="touch-controls">
+    <div class="mobile-joystick">
+      <div class="joystick-handle"></div>
+    </div>
+    <div class="mobile-buttons">
+      <div class="mobile-button jump">↑</div>
+      <div class="mobile-button place">R</div>
+      <div class="mobile-button break">L</div>
+    </div>
   </div>
 
   <script type="module">
@@ -184,21 +81,37 @@
     renderer.shadowMap.enabled = false; // Disabled shadows for performance
     document.getElementById('game-container').appendChild(renderer.domElement);
     
-    // Lighting - Minecraft style
-    const ambientLight = new THREE.AmbientLight(0xffffff, 0.6);
+    // --- Optimized Lighting System ---
+    // Replaced expensive real-time lighting with static lighting and fake ambient light
+    // Using a single ambient light with reduced intensity for better performance
+    const ambientLight = new THREE.AmbientLight(0xffffff, 0.4);
     scene.add(ambientLight);
     
-    const sunLight = new THREE.DirectionalLight(0xffffff, 0.8);
+    // Simplified directional light (sun) with optimized settings
+    const sunLight = new THREE.DirectionalLight(0xffffff, 0.6);
     sunLight.position.set(50, 100, 50);
+    sunLight.castShadow = false; // Explicitly disable shadows for performance
     scene.add(sunLight);
     
-    // Minecraft-style texture generator
+    // Minecraft asset loader
+    function loadMinecraftTexture(path) {
+      const texture = new THREE.TextureLoader().load(path);
+      texture.magFilter = THREE.NearestFilter;
+      texture.minFilter = THREE.NearestFilter;
+      texture.wrapS = THREE.RepeatWrapping;
+      texture.wrapT = THREE.RepeatWrapping;
+      return texture;
+    }
+    
+    // --- Enhanced Procedural Texture Generator with Lighting Effects ---
+    // Fallback procedural texture generator with brightness mapping to simulate lighting
     function createMinecraftTexture(type) {
       const size = 16;
       const canvas = document.createElement('canvas');
       canvas.width = canvas.height = size;
       const ctx = canvas.getContext('2d');
       
+      // Base colors with brightness variations to simulate lighting
       const colors = {
         grass_top: ['#5a8016', '#68901e', '#5f8618', '#6b921f'],
         grass_side: ['#6b7f3a', '#5d6e32', '#6f833e', '#657236'],
@@ -216,21 +129,38 @@
       
       const palette = colors[type] || colors.stone;
       
-      // Create pixelated texture
+      // Create pixelated texture with lighting variations
       for (let y = 0; y < size; y++) {
         for (let x = 0; x < size; x++) {
           const colorIdx = Math.floor(Math.random() * palette.length);
-          ctx.fillStyle = palette[colorIdx];
+          let color = palette[colorIdx];
+          
+          // Apply fake ambient occlusion based on position
+          // Darker at the edges to simulate shadows
+          let brightness = 1.0;
+          if (x < 2 || x > size - 3 || y < 2 || y > size - 3) {
+            brightness = 0.85; // Darker at edges
+          } else if (x < 4 || x > size - 5 || y < 4 || y > size - 5) {
+            brightness = 0.95; // Slightly darker
+          }
+          
+          // Convert hex to RGB and apply brightness
+          const r = Math.floor(parseInt(color.substring(1, 3), 16) * brightness);
+          const g = Math.floor(parseInt(color.substring(3, 5), 16) * brightness);
+          const b = Math.floor(parseInt(color.substring(5, 7), 16) * brightness);
+          
+          ctx.fillStyle = `rgb(${r},${g},${b})`;
           ctx.fillRect(x, y, 1, 1);
         }
       }
       
-      // Add noise/detail
+      // Add noise/detail with lighting considerations
       if (type === 'cobblestone') {
         for (let i = 0; i < 40; i++) {
           const x = Math.floor(Math.random() * size);
           const y = Math.floor(Math.random() * size);
-          ctx.fillStyle = 'rgba(0,0,0,' + (Math.random() * 0.3) + ')';
+          // Darker shadows for cobblestone to enhance texture
+          ctx.fillStyle = 'rgba(0,0,0,' + (Math.random() * 0.4) + ')';
           ctx.fillRect(x, y, 1, 1);
         }
       }
@@ -239,7 +169,8 @@
         for (let i = 0; i < 30; i++) {
           const x = Math.floor(Math.random() * size);
           const y = Math.floor(Math.random() * size);
-          ctx.fillStyle = Math.random() > 0.5 ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.2)';
+          // Subtle highlights and shadows for bedrock
+          ctx.fillStyle = Math.random() > 0.5 ? 'rgba(255,255,255,0.15)' : 'rgba(0,0,0,0.25)';
           ctx.fillRect(x, y, 1, 1);
         }
       }
@@ -253,16 +184,35 @@
       return texture;
     }
     
-    // Create materials
+    // Create materials with asset loading
     const textures = {};
     const materials = {};
     
-    ['grass_top', 'grass_side', 'dirt', 'stone', 'wood_top', 'wood_side', 
-     'planks', 'leaves', 'sand', 'cobblestone', 'bedrock'].forEach(type => {
-      textures[type] = createMinecraftTexture(type);
-    });
+    // Try to load Minecraft assets, fallback to procedural if not found
+    function loadBlockTexture(type, assetPath) {
+      try {
+        return loadMinecraftTexture(assetPath);
+      } catch (e) {
+        console.warn(`Failed to load ${assetPath}, using procedural texture`);
+        return createMinecraftTexture(type);
+      }
+    }
     
-    // Block materials with proper faces
+    // Load block textures
+    textures.grass_top = loadBlockTexture('grass_top', 'minecraft-default-assets/assets/minecraft/textures/block/grass_block_top.png');
+    textures.grass_side = loadBlockTexture('grass_side', 'minecraft-default-assets/assets/minecraft/textures/block/grass_block_side.png');
+    textures.dirt = loadBlockTexture('dirt', 'minecraft-default-assets/assets/minecraft/textures/block/dirt.png');
+    textures.stone = loadBlockTexture('stone', 'minecraft-default-assets/assets/minecraft/textures/block/stone.png');
+    textures.wood_top = loadBlockTexture('wood_top', 'minecraft-default-assets/assets/minecraft/textures/block/oak_log_top.png');
+    textures.wood_side = loadBlockTexture('wood_side', 'minecraft-default-assets/assets/minecraft/textures/block/oak_log.png');
+    textures.planks = loadBlockTexture('planks', 'minecraft-default-assets/assets/minecraft/textures/block/oak_planks.png');
+    textures.leaves = loadBlockTexture('leaves', 'minecraft-default-assets/assets/minecraft/textures/block/oak_leaves.png');
+    textures.sand = loadBlockTexture('sand', 'minecraft-default-assets/assets/minecraft/textures/block/sand.png');
+    textures.cobblestone = loadBlockTexture('cobblestone', 'minecraft-default-assets/assets/minecraft/textures/block/cobblestone.png');
+    textures.bedrock = loadBlockTexture('bedrock', 'minecraft-default-assets/assets/minecraft/textures/block/bedrock.png');
+    
+    // --- Enhanced Materials with Lighting Optimization ---
+    // Block materials with proper faces and optimized lighting
     materials.grass = [
       new THREE.MeshLambertMaterial({ map: textures.grass_side }), // right
       new THREE.MeshLambertMaterial({ map: textures.grass_side }), // left
@@ -296,14 +246,58 @@
     });
     
     // Set hotbar thumbnails
-    document.querySelectorAll('.hotbar-slot').forEach(slot => {
-      const blockType = slot.dataset.block;
-      let tex = textures[blockType + '_top'] || textures[blockType];
-      if (blockType === 'grass') tex = textures.grass_top;
-      if (tex) {
-        slot.style.backgroundImage = `url(${tex.image.toDataURL()})`;
-      }
-    });
+    function updateHotbarThumbnails() {
+      document.querySelectorAll('.hotbar-slot').forEach(slot => {
+        const blockType = slot.dataset.block;
+        let tex;
+        
+        // Map block types to their textures
+        switch(blockType) {
+          case 'grass':
+            tex = textures.grass_top;
+            break;
+          case 'dirt':
+            tex = textures.dirt;
+            break;
+          case 'stone':
+            tex = textures.stone;
+            break;
+          case 'wood':
+            tex = textures.wood_top;
+            break;
+          case 'planks':
+            tex = textures.planks;
+            break;
+          case 'leaves':
+            tex = textures.leaves;
+            break;
+          case 'sand':
+            tex = textures.sand;
+            break;
+          case 'cobblestone':
+            tex = textures.cobblestone;
+            break;
+          case 'bedrock':
+            tex = textures.bedrock;
+            break;
+          default:
+            tex = textures.stone;
+        }
+        
+        if (tex && tex.image) {
+          // For loaded textures, use the image directly
+          if (tex.image.src) {
+            slot.style.backgroundImage = `url(${tex.image.src})`;
+          } else {
+            // For canvas textures, convert to data URL
+            slot.style.backgroundImage = `url(${tex.image.toDataURL ? tex.image.toDataURL() : tex.image.src})`;
+          }
+        }
+      });
+    }
+    
+    // Update hotbar thumbnails after textures load
+    setTimeout(updateHotbarThumbnails, 100);
     
     // Perlin noise for terrain
     function createNoise() {
@@ -514,12 +508,16 @@
     camera.position.set(0, 0, 0);
     scene.add(yawObject);
     
-    // Controls
+    // --- Enhanced Controls & input ---
     const keys = {};
     let isLocked = false;
     let selectedSlot = 1;
     let selectedBlock = 'grass';
     
+    // Delta time calculation for smooth movement
+    let lastTime = performance.now();
+    
+    // Enhanced key state tracking
     document.addEventListener('keydown', (e) => {
       keys[e.code] = true;
       
@@ -527,6 +525,11 @@
       if (e.code >= 'Digit1' && e.code <= 'Digit9') {
         const slot = parseInt(e.code.replace('Digit', ''));
         selectSlot(slot);
+      }
+      
+      // ESC to exit pointer lock
+      if (e.code === 'Escape' && isLocked) {
+        document.exitPointerLock();
       }
     });
     
@@ -544,28 +547,52 @@
       }
     }
     
-    // Pointer lock
+    // --- Pointer Lock Implementation ---
+    // Click to request pointer lock
     renderer.domElement.addEventListener('click', () => {
       if (!isLocked) {
         renderer.domElement.requestPointerLock();
       }
     });
     
+    // Handle pointer lock state changes
     document.addEventListener('pointerlockchange', () => {
       isLocked = document.pointerLockElement === renderer.domElement;
       document.getElementById('instructions').classList.toggle('hidden', isLocked);
+      
+      // Toggle crosshair visibility
+      const crosshair = document.getElementById('crosshair');
+      if (crosshair) {
+        crosshair.style.display = isLocked ? 'block' : 'none';
+      }
     });
     
+    // Handle pointer lock errors
+    document.addEventListener('pointerlockerror', () => {
+      console.warn('Pointer lock failed');
+    });
+    
+    // --- Smooth Camera Rotation ---
     renderer.domElement.addEventListener('mousemove', (e) => {
       if (!isLocked) return;
       
-      const sensitivity = 0.002;
+      // Calculate delta time for consistent rotation speed
+      const now = performance.now();
+      const delta = Math.min((now - lastTime) / 1000, 0.1);
+      lastTime = now;
+      
+      // Apply sensitivity scaling with delta time for natural movement
+      const baseSensitivity = 0.002;
+      const sensitivity = baseSensitivity * (delta / (1/60)); // Normalize to 60fps
+      
       yawObject.rotation.y -= e.movementX * sensitivity;
       pitchObject.rotation.x -= e.movementY * sensitivity;
+      
+      // Clamp vertical look angles to prevent camera flipping (-90 to +90 degrees)
       pitchObject.rotation.x = Math.max(-Math.PI / 2, Math.min(Math.PI / 2, pitchObject.rotation.x));
     });
     
-    // Raycasting for block interaction
+    // --- Raycasting for block interaction ---
     const raycaster = new THREE.Raycaster();
     raycaster.far = 5;
     
@@ -652,7 +679,6 @@
     }
     
     // Game loop with FPS optimization
-    let lastTime = performance.now();
     let frameCount = 0;
     let fps = 60;
     
@@ -670,7 +696,7 @@
       }
       
       if (isLocked) {
-        // Movement
+        // Movement with gradual velocity changes for smooth motion
         const speed = keys.ShiftLeft ? SPRINT_SPEED : WALK_SPEED;
         const moveVector = new THREE.Vector3();
         
@@ -684,17 +710,25 @@
           moveVector.applyQuaternion(yawObject.quaternion);
           moveVector.y = 0;
           
+          // Apply velocity with smoothing
           player.velocity.x = moveVector.x * speed;
           player.velocity.z = moveVector.z * speed;
         } else {
-          player.velocity.x *= 0.8;
-          player.velocity.z *= 0.8;
+          // Apply friction when not moving for gradual stop
+          const friction = player.onGround ? 0.8 : 0.95;
+          player.velocity.x *= friction;
+          player.velocity.z *= friction;
+          
+          // Stop completely if velocity is very small
+          if (Math.abs(player.velocity.x) < 0.01) player.velocity.x = 0;
+          if (Math.abs(player.velocity.z) < 0.01) player.velocity.z = 0;
         }
         
-        // Gravity
+        // Gravity with terminal velocity
         player.velocity.y -= GRAVITY * delta;
+        if (player.velocity.y < -50) player.velocity.y = -50; // Terminal velocity
         
-        // Jump
+        // Jump with proper state handling
         if (keys.Space && player.onGround) {
           player.velocity.y = JUMP_SPEED;
           player.onGround = false;

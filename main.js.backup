@@ -1,0 +1,25 @@
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.152.2/build/three.module.js';
+
+// --- Settings ---
+const CHUNK_SIZE = 16;
+const WORLD_HEIGHT = 128;
+const SEA_LEVEL = 62;
+const RENDER_DISTANCE = 6;
+const PLAYER_HEIGHT = 1.62;
+const PLAYER_WIDTH = 0.6;
+const WALK_SPEED = 4.317;
+const SPRINT_SPEED = 5.612;
+const JUMP_SPEED = 8.0;
+const GRAVITY = 32.0;
+
+function animate(){
+  requestAnimationFrame(animate);
+  const now = performance.now();
+  let delta = Math.min((now - lastTime) / 1000, 0.1);
+  lastTime = now;
+
+  // Update frustum for culling
+  projScreenMatrix.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
+  frustum.setFromProjectionMatrix(projScreenMatrix);
+
+}
